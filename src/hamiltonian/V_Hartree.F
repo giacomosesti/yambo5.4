@@ -37,7 +37,7 @@ subroutine V_Hartree(rho,vhr)
  !
 !$OMP WORKSHARE  
  vhg   = (0._DP,0._DP)
- vhtmp = (0._DP,0._DP)
+ vbare_qpghtmp = (0._DP,0._DP)
  rhog  = rho
 !$OMP END WORKSHARE  
  !
