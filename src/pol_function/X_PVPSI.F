@@ -5,8 +5,11 @@
 ! Authors (see AUTHORS file for details): GS
 !
 function X_PVPSI(Vpert,X,Xw,Xo_scatt)
+ use pars,          ONLY:SP 
  use wave_func,     ONLY:WF
- use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
+ use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,Vpert,X_PVPSI
+ use D_lattice,     ONLY:DL_vol
+ use collision_el,  ONLY:elemental_collision 
  use X_m,           ONLY:X_cols,X_rows
  !
  ! Work Space
@@ -24,7 +27,6 @@ function X_PVPSI(Vpert,X,Xw,Xo_scatt)
  X_PVPSI=0
  X_PVPSI_p => DEV_VAR(WF%c)
  !
- !$DEV_OMP parallel do default(shared), private(ig1,ig2,ig3,i_spinor,ib,iv,iw,Xo_scatt,Xo_scatt_rhotw_p)
  do ib=1,X%nb
   do i_spinor=1,2     
    !
@@ -67,11 +69,55 @@ function X_PVPSI(Vpert,X,Xw,Xo_scatt)
    !DEV_OMPGPU target map(present,alloc:V_pert,Xo_scatt_rhotw_p,WF_p)
    !DEV_OMPGPU teams loop collapse(2) private(ig3,iw)
    !DEV_OMP parallel do default(shared), private(ig1,ig2,ig3,iw), collapse(2)
+function X_PVPSI(Vpert,X,Xw,Xo_scatt)
+ use wave_func,     ONLY:WF
+ use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
+ use X_m,           ONLY:X_cols,X_rows
+ !
+ ! Work Space
+ !
+ integer  :: ig1,ig2,ig3,iw,il,ib,i_spinor,iv,isc
+ type(elemental_collision), target :: Xo_scatt
+ !
+ complex(SP), pointer DEV_ATTR :: Xo_scatt_rhotw_p(:)
+ complex(SP), pointer DEV_ATTR :: WF_p(:,:,:)
+ complex(SP), pointer DEV_ATTR :: Xo_rhotw_p(:)
+ complex(SP), pointer DEV_ATTR :: X_PVPSI_p(:,:,:,:)
+ !
+ Xo_scatt_rhotw_p => DEV_VAR(Xo_scatt%rhotw)
+ WF_p => DEV_VAR(WF%c)
+ X_PVPSI=0
+ X_PVPSI_p => DEV_VAR(WF%c)
+ !
+ !$DEV_OMP parallel do default(shared), private(ig1,ig2,ig3,i_spinor,ib,iv,iw,Xo_scatt,Xo_scatt_rhotw_p)
+ do ib=1,X%nb
+  do i_spinor=1,2
+   !
+   ! first term (from delta function)
+   !
+   !DEV_ACC_DEBUG data present(V_pert,WF_p)
+   !DEV_ACC parallel collapse(2) loop private(ig3,iw)
+   !DEV_CUF kernel do(2) <<<*,*>>>
+   !DEV_OMPGPU target map(present,alloc:V_pert,WF_p)
+   !DEV_OMPGPU teams loop collapse(2) private(ig3,iw)
+   !DEV_OMP parallel do default(shared), collapse(2), private(ig1,ig2,ig3,iw)
+   do ig2=X_cols(1),X_cols(2)
+    do ig1=X_rows(1),X_rows(2)
+     do iw=1,Xw%n_freqs
+      do ig3=1,X%ng
+        X_PVPSI(ig1,ig2,iw,ib)=X_PVPSI(ig1,ig2,iw,ib)-1/DL_vol*WF_p(G_m_G(ig1,ig3),i_spinor,ib)*V_pert(ig3,ig2)
+      end do
+     end do
+    end do
+   end do
+   !DEV_OMPGPU end target
+   !DEV_ACC_DEBUG end data   
+   !
     do iw=1,Xw%n_freqs
      do ig2=X_cols(1),X_cols(2)
       do ig1=X_rows(1),X_rows(2)
        do ig3=1,X%ng
-         X_PVPSI(ig1,ig2,iw,ib)=X_PVPSI(ig1,ig2,iw,:)-1/DL_vol*WF_p(ig1,i_spinor,iv)*V_pert(ig3,ig2)*Xo_scatt_rhotw_p(ig3)
+         X_PVPSI(ig1,ig2,iw,ib)=X_PVPSI(ig1,ig2,iw,ib)+1/DL_vol*WF_p(ig1,i_spinor,iv)*V_pert(ig3,ig2)*Xo_scatt_rhotw_p(ig3)
        end do
       end do
      end do
@@ -87,9 +133,10 @@ end function
 
 
 function V_pert(X,il)
- use wave_func,     ONLY:WF
- use R_lattice,     ONLY:bz_samp,G_m_G,bare_qpg
+ use pars,          ONLY:SP        
+ use R_lattice,     ONLY:bz_samp,G_m_G,bare_qpg,V_pert
  use X_m,           ONLY:X_cols,X_rows
+ use D_lattice,     ONLY:DL_vol
  !
  ! Work Space
  !
