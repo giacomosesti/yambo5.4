@@ -7,7 +7,7 @@
 !
 !> @callgraph
 !> @callergraph
-subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,l_rpa_IP)
+subroutine X_scf(iq,what,X_par,Xen,Xk,Xw,X,Dip,l_rpa_IP)
  !
  ! Non interacting Xo
  !
@@ -167,6 +167,9 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,l_rpa_IP)
  !===========
  !
  do iloop = 1,nloop
+   !
+   call elemental_collision_free(Xo_scatt)
+   call elemental_collision_alloc(Xo_scatt,NG=ngrho,TITLE="X-sc")
    !
    ! 1) First calculate the perturbing potential in G space
    !================================
