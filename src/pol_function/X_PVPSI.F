@@ -82,12 +82,13 @@ function X_PVPSI(Vpert,X,Xw,Xo_scatt)
  complex(SP), pointer DEV_ATTR :: Xo_scatt_rhotw_p(:)
  complex(SP), pointer DEV_ATTR :: WF_p(:,:,:)
  complex(SP), pointer DEV_ATTR :: Xo_rhotw_p(:)
- complex(SP), pointer DEV_ATTR :: X_PVPSI_p(:,:,:,:)
+ complex(SP), pointer DEV_ATTR :: V_pert_p(:,:)
+ complex(SP), pointer DEV_ATTR :: X_temp(:,:,:)
  !
  Xo_scatt_rhotw_p => DEV_VAR(Xo_scatt%rhotw)
  WF_p => DEV_VAR(WF%c)
+ V_pert_p => DEV_VAR(V_pert)
  X_PVPSI=0
- X_PVPSI_p => DEV_VAR(WF%c)
  !
  !$DEV_OMP parallel do default(shared), private(ig1,ig2,ig3,i_spinor,ib,iv,iw,Xo_scatt,Xo_scatt_rhotw_p)
  do ib=1,X%nb
@@ -105,8 +106,9 @@ function X_PVPSI(Vpert,X,Xw,Xo_scatt)
     do ig1=X_rows(1),X_rows(2)
      do iw=1,Xw%n_freqs
       do ig3=1,X%ng
-        X_PVPSI(ig1,ig2,iw,ib)=X_PVPSI(ig1,ig2,iw,ib)-1/DL_vol*WF_p(G_m_G(ig1,ig3),i_spinor,ib)*V_pert(ig3,ig2)
+        tmp=tmp-1/DL_vol*WF_p(G_m_G(ig1,ig3),i_spinor,ib)*V_pert_p(ig3,ig2)
       end do
+      X_PVPSI(ig1,ig2,iw,ib) = tmp
      end do
     end do
    end do
@@ -117,11 +119,14 @@ function X_PVPSI(Vpert,X,Xw,Xo_scatt)
      do ig2=X_cols(1),X_cols(2)
       do ig1=X_rows(1),X_rows(2)
        do ig3=1,X%ng
-         X_PVPSI(ig1,ig2,iw,ib)=X_PVPSI(ig1,ig2,iw,ib)+1/DL_vol*WF_p(ig1,i_spinor,iv)*V_pert(ig3,ig2)*Xo_scatt_rhotw_p(ig3)
+         X_temp(ig1,ig2,iw)=X_temp(ig1,ig2,iw)+1/DL_vol*WF_p(ig1,i_spinor,iv)*V_pert_p(ig3,ig2)*Xo_scatt_rhotw_p(ig3)
        end do
       end do
      end do
     end do
+    !
+    X_PVPSI(X_rows(1):X_rows(2),X_cols(1):X_cols(2),iw,ib) = X_PVPSI(X_rows(1):X_rows(2),X_cols(1):X_cols(2),iw,ib) + X_temp(:,:,iw)
+    !
     !DEV_OMPGPU end target
     !DEV_ACC_DEBUG end data   
     !
@@ -134,7 +139,7 @@ end function
 
 function V_pert(X,il)
  use pars,          ONLY:SP        
- use R_lattice,     ONLY:bz_samp,G_m_G,bare_qpg,V_pert
+ use R_lattice,     ONLY:bz_samp,bare_qpg,V_pert
  use X_m,           ONLY:X_cols,X_rows
  use D_lattice,     ONLY:DL_vol
  !
@@ -159,7 +164,7 @@ function V_pert(X,il)
   do ig1=X_rows(1),X_rows(2)
    do iw=1,Xw%n_freqs
     do ig3=1,X%ng
-       V_pert(ig1,ig2,iw)=V_pert(ig1,ig2,iw)+(1.0/DL_vol)/bare_qpg(1,ig1)**2*X_par(G_m_G(ig3,ig1),ig2,iw)
+       V_pert(ig1,ig2,iw)=V_pert(ig1,ig2,iw)+(1.0/DL_vol)/bare_qpg(1,ig1)**2*X_par(ig1,ig2,iw)
     end do
    end do 
   end do
