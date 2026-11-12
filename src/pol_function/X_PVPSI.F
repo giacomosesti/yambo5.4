@@ -4,6 +4,9 @@
 !
 ! Authors (see AUTHORS file for details): GS
 !
+!
+! Calculate the quantity -PcV|Psi> in reciprocal space
+!
 subroutine XPVPSI(X,Xw,Xo_scatt)
  use pars,          ONLY:SP 
  use wave_func,     ONLY:WF
@@ -107,7 +110,10 @@ subroutine XPVPSI(X,Xw,Xo_scatt)
 
 end subroutine
 
-
+!
+! Calculate the updated perturbing potential
+! At first iteration, V_pert=bare_qpg (IPA response)
+!
 subroutine Vpert(X,Xw,il)
  use pars,          ONLY:SP
  use matrix,        ONLY:PAR_matrix
