@@ -86,6 +86,8 @@ module X_m
  real(SP),    allocatable :: X_Ein_poles(:)
  integer ,    allocatable :: X_poles_tab(:,:)
  integer ,    allocatable :: X_RLcomp_ig(:)
+ complex(SP) ,    allocatable :: V_pert(:,:,:)
+ complex(SP) ,    allocatable :: X_PVPSI(:,:,:,:)
  integer :: X_ng = 0
  integer :: current_iq
  logical :: X_FILL_UP_matrix_only

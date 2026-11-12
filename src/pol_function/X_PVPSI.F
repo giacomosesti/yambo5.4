@@ -7,10 +7,10 @@
 function X_PVPSI(Vpert,X,Xw,Xo_scatt)
  use pars,          ONLY:SP 
  use wave_func,     ONLY:WF
- use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,Vpert,X_PVPSI
+ use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
  use D_lattice,     ONLY:DL_vol
  use collision_el,  ONLY:elemental_collision 
- use X_m,           ONLY:X_cols,X_rows
+ use X_m,           ONLY:X_cols,X_rows,Vpert,X_PVPSI
  !
  ! Work Space
  !
@@ -139,8 +139,8 @@ end function
 
 function V_pert(X,il)
  use pars,          ONLY:SP        
- use R_lattice,     ONLY:bz_samp,bare_qpg,V_pert
- use X_m,           ONLY:X_cols,X_rows
+ use R_lattice,     ONLY:bz_samp,bare_qpg
+ use X_m,           ONLY:X_cols,X_rows,V_pert
  use D_lattice,     ONLY:DL_vol
  !
  ! Work Space

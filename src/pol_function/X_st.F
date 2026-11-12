@@ -7,7 +7,7 @@
 !
 !> @callgraph
 !> @callergraph
-subroutine X_scf(iq,what,X_par,Xen,Xk,Xw,X,Dip,l_rpa_IP)
+subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip,l_rpa_IP)
  !
  ! Non interacting Xo
  !

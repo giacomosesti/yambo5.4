@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
+integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  ! 
  ! Calculates and stores on file the dielectric matrix.
  !
@@ -122,7 +122,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    !
  endif
  !
- call X_pre_setup_sc(Xen,Xk,X)      !DALV: in here the time ordering is changed to 'R' for metals
+ call X_pre_setup_st(Xen,Xk,X)      !DALV: in here the time ordering is changed to 'R' for metals
                                  !      this could be problematic for FF real-axis GW calculations
  ! AF: the following fix breaks Lifetime calcs
  !     and need to be further analyzed
@@ -306,7 +306,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
      if (n_OPTICAL_dir_to_eval>1) call X_AVERAGE_setup("DIR-LOOP",iq_dir,X%q0)
      if (n_OPTICAL_dir_to_eval>1) X_what="("//trim(intc(iq_dir))//" of "//trim(intc(n_OPTICAL_dir_to_eval))//")"
      !
-     call X_sc(iq,"X"//trim(X_what),X_par(iq_mem),Xen,Xk,Xw,X,Dip,l_rpa_IP)  
+     call X_st(iq,"X"//trim(X_what),X_par(iq_mem),Xen,Xk,Xw,X,Dip,l_rpa_IP)  
      !
      if (n_OPTICAL_dir_to_eval>1.and.iq_dir==1) call MATRIX_copy(X_par(iq_mem),X_par_average,.TRUE.)
      if (n_OPTICAL_dir_to_eval>1)               call X_AVERAGE_do_it("ACCUMULATE",X_par(iq_mem))
