@@ -218,7 +218,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  if (coarse_grid_N>=n_out_threads) call live_timing(trim(live_t_string),coarse_grid_N/n_out_threads)
  !
  X_par_p => DEV_VAR(X_par%blc)
-
  !
  ! OpenMP setup
  !==============

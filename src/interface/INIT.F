@@ -13,7 +13,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  ! INIT = 1  : input file editing mode
  ! INIT = 2  : DB listing mode
  !
- use drivers,        ONLY:infile_editing,l_em1s,l_em1_sc,l_acfdt,l_HF_and_locXC,l_col_cut,l_alda_fxc,l_bs_fxc,l_optics,l_bse,l_bss,&
+ use drivers,        ONLY:infile_editing,l_em1s,l_em1_st,l_acfdt,l_HF_and_locXC,l_col_cut,l_alda_fxc,l_bs_fxc,l_optics,l_bse,l_bss,&
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hartree,l_tddft,list_dbs,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
@@ -312,7 +312,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        l_X=runlevel_is_on('Xx')
        l_em1d=runlevel_is_on('em1d')
        l_em1s=runlevel_is_on('em1s')
-       l_em1_sc=runlevel_is_on('em1_sc')
+       l_em1_st=runlevel_is_on('em1_st')
        l_ppa=runlevel_is_on('ppa')
        l_mpa=runlevel_is_on('mpa')
        l_cohsex=runlevel_is_on('cohsex')
