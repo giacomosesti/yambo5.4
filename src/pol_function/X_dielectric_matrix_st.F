@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
+integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  ! 
  ! Calculates and stores on file the dielectric matrix.
  !
@@ -90,7 +90,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  sec_mode='*'
  if (CHILD) sec_mode='='
  !
- X_dielectric_matrix=-1
+ X_dielectric_matrix_st=-1
  Xw%grid_type="ra"
  !
  if (X%whoami==1) then
@@ -200,7 +200,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    !
    if (all(io_X_done(X%iq(1):X%iq(2))>0)) then
      call FREQUENCIES_reset(Xw,"all")
-     if (X%iq(1)==X%iq(2)) X_dielectric_matrix=X%iq(1)
+     if (X%iq(1)==X%iq(2)) X_dielectric_matrix_st=X%iq(1)
      return
    endif
    !
