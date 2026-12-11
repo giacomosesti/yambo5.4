@@ -44,11 +44,11 @@ subroutine X_pre_setup_st(Xen,Xk,X)
  if (X%ib(2)<maxval(Xen%nbm)  ) X%ib(2)=maxval(Xen%nbm)
  !
  ! Other checks 
- ! we can calculate only in the occupied bands, no empty states
- ! we can allow though to consider only some occupied states
+ ! we calculate X only with the occupied bands, no empty states
+ ! we can also decide to work in a subset of the occupied states
  !
  if (X%ib(1)<0.or.X%ib(1)>maxval(Xen%nbm).or.X%ib(2)<X%ib(1))  X%ib(1)=1
- if (X%ib(2)>maxval(Xen%nbf)) X%ib(2)=maxval(Xen%nbf)
+ if (X%ib(2)>maxval((/Xen%nbf(:n_sp_pol)/))) X%ib(2)=maxval((/Xen%nbf(:n_sp_pol)/))
  !
  ! Here I set up the Double Grid flag to (for example) skip the coarse 
  ! grid generator in the Xo calculation

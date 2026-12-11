@@ -11,7 +11,7 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  use parallel_m,    ONLY:PAR_Q_bz_range,PAR_Q_ibz_range,PAR_QP_range,PAR_n_v_bands,PAR_n_c_bands,&
 &                        PAR_EH_range,PAR_Dip_ib,PAR_Dip_ib_lim,PAR_X_ib,PAR_X_iq,PAR_n_G_vectors,&
 &                        PAR_n_freqs,PAR_K_range,PAR_n_bands
- use drivers,       ONLY:l_eval_collisions,l_elph_corr,l_gw0,l_HF_and_locXC,l_life,l_sc_run,l_nl_optics
+ use drivers,       ONLY:l_eval_collisions,l_elph_corr,l_gw0,l_HF_and_locXC,l_life,l_sc_run,l_nl_optics,l_em1_st
  use BS,            ONLY:BS_bands,BS_nT_at_k,BS_n_eh_spaces
  use X_m,           ONLY:X_ng
 #if defined _PHEL
@@ -61,8 +61,17 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  ! COND bands
  !------------
  if (ENVIRONMENT=="DIPOLES"                  ) PAR_n_c_bands= (/PAR_Dip_ib_lim(2),PAR_Dip_ib(2)/)
- if (index(ENVIRONMENT, "Response_G_space")>0) PAR_n_c_bands= (/minval(E%nbf)+1,PAR_X_ib(2)/)
- if (ENVIRONMENT=="Response_G_space"         ) PAR_n_c_bands= (/minval(E%nbf)+1,PAR_X_ib(2)/)
+ if (.not. l_em1_st) then
+   if (index(ENVIRONMENT, "Response_G_space")>0) PAR_n_c_bands= (/minval(E%nbf)+1,PAR_X_ib(2)/)
+   if (ENVIRONMENT=="Response_G_space"         ) PAR_n_c_bands= (/minval(E%nbf)+1,PAR_X_ib(2)/)
+ else if (l_em1_st) then
+   if (index(ENVIRONMENT, "Response_G_space")>0) then
+    PAR_n_c_bands= (/PAR_X_ib(2),minval(E%nbf)+1/)
+     ! X%ib(2) must be <=nbf: keep a placeholder conduction band
+     ! It is outside X%ib and never enters the response loops.
+   if (PAR_n_c_bands(2)>PAR_n_c_bands(1)) PAR_n_c_bands(1)=PAR_n_c_bands(2)
+  end if
+ end if        
  if (ENVIRONMENT=="Response_T_space"         ) PAR_n_c_bands= (/minval(E%nbf)+1,BS_bands(2)/)
  !
  ! VAL bands

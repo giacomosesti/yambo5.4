@@ -10,7 +10,7 @@ subroutine INIT_read_command_line(rstr,init_)
  use pars,           ONLY:schlen
  use drivers,        ONLY:infile_editing,l_bse,l_alda_fxc,l_chi,l_elel_corr,l_nl_p_and_p,&
 &                         l_elel_scatt,l_elph_corr,l_elph_scatt,l_elphoton_corr,&
-&                         l_elphoton_scatt,l_em1s,l_em1d,l_ppa,l_mpa,l_phel_scatt,l_phel_corr,l_dipoles,l_X
+&                         l_elphoton_scatt,l_em1s,l_em1d,l_em1_st,l_ppa,l_mpa,l_phel_scatt,l_phel_corr,l_dipoles,l_X
  use BS,             ONLY:BSK_mode
  use BS_solvers,     ONLY:BSS_mode
  use X_m,            ONLY:Chi_mode
@@ -148,12 +148,14 @@ subroutine INIT_read_command_line(rstr,init_)
      if ( trim(rstr_piece(i1)) == 'screen') then
        l_em1s= (STRING_same(trim(rstr_piece(i1+1)),'s') )
        l_em1d= (STRING_same(trim(rstr_piece(i1+1)),'d') )
+       l_em1_st= (STRING_same(trim(rstr_piece(i1+1)),'_st') )
        l_ppa = (STRING_same(trim(rstr_piece(i1+1)),'p') )
        l_mpa = (STRING_same(trim(rstr_piece(i1+1)),'m') )
        l_X   = (STRING_match(trim(rstr_piece(i1+1)),'X') )
        if (l_X)     call initactivate(1,'Xx')
        if (l_em1s)  call initactivate(1,'em1s')
        if (l_em1d)  call initactivate(1,'em1d')
+       if (l_em1_st)  call initactivate(1,'em1_st')
        if (l_ppa)   call initactivate(1,'ppa')
        if (l_mpa)   call initactivate(1,'mpa')
      endif

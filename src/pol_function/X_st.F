@@ -95,6 +95,9 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  GreenF                           = cZERO
  drude_GreenF                     = cZERO
  !
+ print *,'entered st routine'
+ call flush()
+ !
  X_rows1=X_par%rows(1)
  X_rows2=X_par%rows(2)
  X_nrows=X_par%rows(2)-X_par%rows(1)+1
@@ -187,6 +190,9 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  call elemental_collision_free(Xo_scatt)
  call elemental_collision_alloc(Xo_scatt,NG=ngrho,TITLE="X-sc")
  !
+ print *,'started computation of st'
+ call flush()
+ !
  ! MAIN LOOP
  !===========
  !
@@ -205,6 +211,8 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    !
    ! 3) Determine the variational wavefunction
    !=======================================
+   !
+   call X_KS(X,Xw)
    !
 #if defined _ELPH
    if(     allocated(Xen%GreenF)) call X_GreenF_convoluted(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering)

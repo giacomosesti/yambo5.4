@@ -36,6 +36,9 @@ subroutine XPVPSI(X,Xw,Xo_scatt)
  complex(SP), pointer DEV_ATTR :: V_pert_p(:,:,:)
  complex(SP) DEV_ATTR, allocatable :: X_temp(:,:,:)
  !
+ print *,'started computing X_PVPSI'
+ call flush()
+ !
  Xo_scatt_rhotw_p => DEV_VAR(Xo_scatt%rhotw)
  WF_p => DEV_VAR(WF%c)
  V_pert_p => DEV_VAR(V_pert)
@@ -135,6 +138,9 @@ subroutine Vpert(X,Xw,il)
  integer  :: ig1,ig2,ig3,iw,il,ib,i_spinor
  !
  V_pert=0
+ !
+ print *,'started computing V_pert'
+ call flush()
  !
  !$DEV_OMP parallel do default(shared), private(ig1,iw)
  do ig1=1,X%ng

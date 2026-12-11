@@ -59,6 +59,7 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  !
  ! logicals and control
  !
+ write(*,*) 'entered ST calculation'
  self_detect_E_range=.false.
  !
  ! Check if there is a Efield directions average to be done
@@ -139,8 +140,12 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    !
  endif
  !
- call X_pre_setup_st(Xen,Xk,X)      !DALV: in here the time ordering is changed to 'R' for metals
-                                 !      this could be problematic for FF real-axis GW calculations
+ write(*,*) 'setup st'
+ call flush()
+ call X_pre_setup_st(Xen,Xk,X)      
+ write(*,*) 'setup done'
+ !DALV: in here the time ordering is changed to 'R' for metals
+ !      this could be problematic for FF real-axis GW calculations
  ! AF: the following fix breaks Lifetime calcs
  !     and need to be further analyzed
  !
@@ -226,6 +231,8 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    end if
  end if
  !
+ write(*,*) 'starting to parallel distribute'
+ !
  ! Parallel distribution
  !=======================
  if (.not.(l_life.and.X%iq(1)>1)) then
@@ -245,6 +252,9 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    if (.not.io_RESPONSE) call X_ALLOC_elemental('X',(/X%ng,X%ng,X_MEM_n_tot_freqs/))
  endif
  !
+ write(*,*) 'WF parallel distribution'
+ call flush()
+ !
  ! WF distribution 
  !=================
  !
@@ -261,6 +271,9 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    endif
    !
  endif
+ !
+ write(*,*) 'main parallel distribution done, other to be treated'
+ call flush()
  !
  call PP_wait()
  !
@@ -290,6 +303,8 @@ integer function X_dielectric_matrix_st(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  endif
  !
  call PP_wait()
+ write(*,*) 'starting loop on q points'
+ call flush()
  !
  do iq=X%iq(1),X%iq(2)
    !
