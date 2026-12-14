@@ -197,23 +197,24 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !===========
  !
  do iloop = 1,nloop
-  do i_cg = 1,coarse_grid_N
-   !
-   i_bg=sum(bare_grid_N(1:i_cg-1))+1
-   !
+  !
    ! 1) First calculate the perturbing potential in G space
    !================================
-   call Vpert(X,Xw,iloop)
+   call Vpert(X,Xw,X_par,iloop)
    !
    ! 2) Then compute the term of the S equation on the right
    !================================
-   call XPVPSI(X,Xw,Xo_scatt)
+   call XPVPSI(X,Xw,Xen,Xo_scatt)
    !
    ! 3) Determine the variational wavefunction
    !=======================================
    !
-   call X_KS(X,Xw)
+   call X_KS(X,Xw,Xen)
    !
+   do i_cg = 1,coarse_grid_N
+   !
+   i_bg=sum(bare_grid_N(1:i_cg-1))+1
+      !
 #if defined _ELPH
    if(     allocated(Xen%GreenF)) call X_GreenF_convoluted(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering)
    if(.not.allocated(Xen%GreenF)) & 

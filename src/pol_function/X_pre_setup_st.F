@@ -11,7 +11,7 @@ subroutine X_pre_setup_st(Xen,Xk,X)
  use X_m,           ONLY:X_t,use_X_DbGd,X_DbGd_nkpts,l_X_terminator,X_use_lin_sys,&
 &                        X_use_gpu,Chi_linalg_mode,X_ng,l_write_disk_Xo
  use electrons,     ONLY:levels,n_sp_pol
- use drivers,       ONLY:l_bs_fxc,l_col_cut,Finite_Tel,l_cohsex,l_rt_carriers_in_use,l_rpa_IP
+ use drivers,       ONLY:l_bs_fxc,l_col_cut,Finite_Tel,l_cohsex,l_rt_carriers_in_use,l_rpa_IP, l_em1_st
  use R_lattice,     ONLY:nqibz,bz_samp
  use QP_m,          ONLY:COHSEX_use_empties
  use TDDFT,         ONLY:FXC_n_g_corr
@@ -61,7 +61,9 @@ subroutine X_pre_setup_st(Xen,Xk,X)
  ! response function is accessed in G-G' mode. Here I ensure that all G-G' are in the
  ! range provided externally
  !
- if ((l_cohsex.and..not.COHSEX_use_empties).or.l_X_terminator) then
+ ! GS St method needs this as well
+ !
+ if ((l_cohsex.and..not.COHSEX_use_empties).or.l_X_terminator .or. l_em1_st) then
      X%ng=eval_G_minus_G(X%ng,0,COMM=PAR_COM_WORLD)
      call warning(' Response block size reduced to '//intc(X%ng) &
 &     //'RL ('//intc(int(1000.*G2E(X%ng)))//'mHa)')

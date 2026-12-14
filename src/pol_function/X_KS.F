@@ -7,7 +7,7 @@
 !
 ! Solve St equation with perturbation XPVPSI
 !
-subroutine X_KS(X,Xw)
+subroutine X_KS(X,Xw,Xen)
  use pars,          ONLY:SP 
  use wave_func,     ONLY:WF
  use matrix,        ONLY:PAR_matrix
@@ -35,8 +35,8 @@ subroutine X_KS(X,Xw)
  do ib=1,X%ib(2)-X%ib(1)+1
   do ig2=X_cols(1),X_cols(2)
    do iv=1,maxval(Xen%nbf)
+     val=0._SP
      do i_spinor=1,n_sp_pol
-      val=0._SP
       do ig1=X_rows(1),X_rows(2)
           val=val+conjg(WF%c(ig1,i_spinor,iv))*X_PVPSI(ig1,ig2,1,ib)
       end do
