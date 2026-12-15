@@ -35,13 +35,13 @@ subroutine X_KS(X,Xw,Xen)
  do ib=1,X%ib(2)-X%ib(1)+1
   do ig2=X_cols(1),X_cols(2)
    do iv=1,maxval(Xen%nbf)
-     val=0._SP
-     do i_spinor=1,n_sp_pol
+    do i_spinor=1,n_sp_pol
+      val=0._SP
       do ig1=X_rows(1),X_rows(2)
-          val=val+conjg(WF%c(ig1,i_spinor,iv))*X_PVPSI(ig1,ig2,1,ib)
+          val=val+conjg(WF%c(ig1,i_spinor,iv))*X_PVPSI(ig1,ig2,1,i_spinor,ib)
       end do
-     end do
-     write(65,*) ib,iv,ig2,real(val),aimag(val)
+      write(65,*) ib,iv,i_spinor,ig2,real(val),aimag(val)
+    end do
    end do
   end do
  end do

@@ -87,7 +87,7 @@ module X_m
  integer ,    allocatable :: X_poles_tab(:,:)
  integer ,    allocatable :: X_RLcomp_ig(:)
  complex(SP) ,    allocatable, target :: V_pert(:,:,:)
- complex(SP) ,    allocatable, target :: X_PVPSI(:,:,:,:)
+ complex(SP) ,    allocatable, target :: X_PVPSI(:,:,:,:,:)
  integer :: X_ng = 0
  integer :: current_iq
  logical :: X_FILL_UP_matrix_only

@@ -40,7 +40,7 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 #endif
  use frequency,     ONLY:w_samp,bare_grid_N,coarse_grid_N,coarse_grid_Pt
  use interfaces,    ONLY:WF_load
- use electrons,     ONLY:levels
+ use electrons,     ONLY:levels,n_sp_pol
  use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
  use D_lattice,     ONLY:i_space_inv,alat
  use collision_el,  ONLY:elemental_collision,elemental_collision_free,elemental_collision_alloc
@@ -168,7 +168,7 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  if (coarse_grid_N>=n_out_threads) call live_timing(trim(live_t_string),coarse_grid_N/n_out_threads)
  !
  YAMBO_ALLOC(V_pert,(1:X%ng,1:X%ng,1:Xw%n_freqs))
- YAMBO_ALLOC(X_PVPSI,(1:X%ng,1:X%ng,1:Xw%n_freqs,1:X%ib(2)-X%ib(1)+1))
+ YAMBO_ALLOC(X_PVPSI,(1:X%ng,1:X%ng,1:Xw%n_freqs,n_sp_pol,1:X%ib(2)-X%ib(1)+1))
  X_par_p => DEV_VAR(X_par%blc)
  !
  call OPENMP_update(master_thread)
