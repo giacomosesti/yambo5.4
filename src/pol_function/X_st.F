@@ -30,7 +30,7 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use com,           ONLY:msg
  use matrix,        ONLY:PAR_matrix
  use stderr,        ONLY:intc
- use wave_func,     ONLY:WF
+ use wave_func,     ONLY:WAVEs,WF
  use parallel_m,    ONLY:PAR_COM_X_WORLD,PAR_COM_RL_INDEX,myid,PAR_COM_X_WORLD_RL_resolved,master_cpu
  use parallel_int,  ONLY:PP_redux_wait
  use openmp,        ONLY:OPENMP_update,n_threads_X,master_thread,OPENMP_set_threads,n_threads_X,&
@@ -66,6 +66,7 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  type(bz_samp)        :: Xk
  type(X_t)            :: X
  type(DIPOLE_t)       :: Dip
+ type(WAVEs)          :: WF_G
  type(w_samp)         :: Xw
  integer              :: iq
  character(*)         :: what
@@ -95,9 +96,6 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  GreenF                           = cZERO
  drude_GreenF                     = cZERO
  !
- print *,'entered st routine'
- call flush()
- !
  X_rows1=X_par%rows(1)
  X_rows2=X_par%rows(2)
  X_nrows=X_par%rows(2)-X_par%rows(1)+1
@@ -125,6 +123,7 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  if (.not. l_rpa_IP) nloop=1
  !
  call WF_load(WF,ngrho,maxval(qindx_X(:,:,2)),X%ib,(/1,Xk%nibz/),title='-X')
+ call WF_load(WF_G,1,0,(/1,maxval(Xen%nbf)/),(/1,1/),space='G',title='-WF_G')
  !
  call timing(what//' (procedure)',OPR='start')
  !
@@ -190,8 +189,6 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  call elemental_collision_free(Xo_scatt)
  call elemental_collision_alloc(Xo_scatt,NG=ngrho,TITLE="X-sc")
  !
- print *,'started computation of st'
- call flush()
  !
  ! MAIN LOOP
  !===========
@@ -204,12 +201,12 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    !
    ! 2) Then compute the term of the S equation on the right
    !================================
-   call XPVPSI(X,Xw,Xen,Xo_scatt)
+   call XPVPSI(X,Xw,Xen,Xo_scatt,WF_G)
    !
    ! 3) Determine the variational wavefunction
    !=======================================
    !
-   call X_KS(X,Xw,Xen)
+   call X_KS(X,Xw,Xen,WF_G)
    !
    do i_cg = 1,coarse_grid_N
    !

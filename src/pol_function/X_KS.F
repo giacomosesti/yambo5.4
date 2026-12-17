@@ -7,9 +7,9 @@
 !
 ! Solve St equation with perturbation XPVPSI
 !
-subroutine X_KS(X,Xw,Xen)
+subroutine X_KS(X,Xw,Xen,WF_G)
  use pars,          ONLY:SP 
- use wave_func,     ONLY:WF
+ use wave_func,     ONLY:WAVEs
  use matrix,        ONLY:PAR_matrix
  use electrons,     ONLY:levels,n_sp_pol
  use frequency,     ONLY:w_samp
@@ -26,23 +26,35 @@ subroutine X_KS(X,Xw,Xen)
  type(levels)         :: Xen 
  type(X_t)            :: X
  type(w_samp)         :: Xw
+ type(WAVEs)          :: WF_G
  !
  integer      :: ig1,ig2,ig3,iw,il,ib,i_spinor,iv,isc
  complex(SP)  :: tmp,val
+ real(SP)     :: psi2(maxval(Xen%nbf)),acc_norm
  type(elemental_collision), target :: Xo_scatt
  !
  !
- do ib=1,X%ib(2)-X%ib(1)+1
-  do ig2=X_cols(1),X_cols(2)
-   do iv=1,maxval(Xen%nbf)
-    do i_spinor=1,n_sp_pol
+ do ib=1,2
+  do iv=1,maxval(Xen%nbf)
+    do ig2=1,15
+     do i_spinor=1,n_sp_pol
       val=0._SP
+      acc_norm=0._SP
+      !DEV_OMP parallel do default(shared) private(ig1) reduction(+:val,acc_norm)
       do ig1=X_rows(1),X_rows(2)
-          val=val+conjg(WF%c(ig1,i_spinor,iv))*X_PVPSI(ig1,ig2,1,i_spinor,ib)
+          val=val+conjg(WF_G%c(ig1,i_spinor,iv))*X_PVPSI(ig1,ig2,1,i_spinor,ib)
+          acc_norm=acc_norm+abs(WF_G%c(ig1,i_spinor,iv))**2
       end do
-      write(65,*) ib,iv,i_spinor,ig2,real(val),aimag(val)
+      !   
+      psi2(iv) = acc_norm
+      write(65,*) ib,iv,i_spinor,ig2,abs(val)
+      write(66,*) ib,iv,i_spinor,ig2,abs(val)/sqrt(sum(abs(X_PVPSI(:,ig2,1,i_spinor,ib))**2,dim=1))
+     end do
     end do
-   end do
+    if (ib==1) then
+     write(67,*) iv,sqrt(psi2(iv))      
+     write(68,*) iv,sqrt(sum(abs(WF_G%c(:,1,iv))**2,dim=1)) 
+    end if
   end do
  end do
  stop 'testing'

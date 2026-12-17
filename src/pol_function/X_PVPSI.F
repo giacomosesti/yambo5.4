@@ -7,9 +7,9 @@
 !
 ! Calculate the quantity -PcV|Psi> in reciprocal space
 !
-subroutine XPVPSI(X,Xw,Xen,Xo_scatt)
+subroutine XPVPSI(X,Xw,Xen,Xo_scatt,WF_G)
  use pars,          ONLY:SP 
- use wave_func,     ONLY:WF,wf_ng
+ use wave_func,     ONLY:WF,WAVEs,wf_ng
  use matrix,        ONLY:PAR_matrix
  use electrons,     ONLY:levels,n_sp_pol
  use frequency,     ONLY:w_samp
@@ -28,6 +28,7 @@ subroutine XPVPSI(X,Xw,Xen,Xo_scatt)
  type(levels)         :: Xen 
  type(X_t)            :: X
  type(w_samp)         :: Xw
+ type(WAVEs)          :: WF_G
  !
  integer      :: ig1,ig2,ig3,ig_temp,iw,il,ib,i_spinor,iv,isc,ng_GmG
  complex(SP)  :: tmp
@@ -40,7 +41,9 @@ subroutine XPVPSI(X,Xw,Xen,Xo_scatt)
  complex(SP), allocatable           :: X_temp(:,:,:)
  complex(SP), allocatable DEV_ATTR  :: X_temp_d(:,:,:) 
  !
+ !
  Xo_scatt_rhotw_p => DEV_VAR(Xo_scatt%rhotw)
+ !
  !
  X_PVPSI=0
  YAMBO_ALLOC(X_temp,(X_rows(1):X_rows(2),X_cols(1):X_cols(2),1:Xw%n_freqs))
@@ -57,7 +60,7 @@ subroutine XPVPSI(X,Xw,Xen,Xo_scatt)
  !
  YAMBO_ALLOC(WF_p,(min(wf_ng+1,ng_GmG),n_sp_pol,maxval(Xen%nbf)))
  WF_p = (0._SP,0._SP)
- WF_p(1:min(wf_ng,ng_GmG),:,:) = WF%c(1:min(wf_ng,ng_GmG),:,:)
+ WF_p(1:min(wf_ng,ng_GmG),:,:) = WF_G%c(1:min(wf_ng,ng_GmG),:,:)
 #ifdef _GPU
  YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(WF_p),WF_p)
 #endif
@@ -70,15 +73,14 @@ subroutine XPVPSI(X,Xw,Xen,Xo_scatt)
    !
    ! no metallic case at the moment (to be developed, maybe)
    !
-   Xo_scatt%is = (/ib,1,1,i_spinor/)
+   Xo_scatt%os = (/ib,1,1,i_spinor/)
    Xo_scatt%qs = (/1,1,1/)
    X_temp=0._SP
    if (have_gpu) call devxlib_memset_d(DEV_VAR(X_temp),val=(0._SP,0._SP))
    !
-   print *,'check scatter bamp'
    do iv=1,maxval(Xen%nbf)
     !
-    Xo_scatt%os = (/iv,1,1,i_spinor/)
+    Xo_scatt%is = (/iv,1,1,i_spinor/)
     call scatter_Bamp_gpu(Xo_scatt)
     !
     !DEV_ACC_DEBUG data present(V_pert,Xo_scatt_rhotw_p,WF_p)
@@ -149,9 +151,6 @@ subroutine Vpert(X,Xw,X_par,il)
  integer  :: ig1,ig2,ig3,iw,il,ib,i_spinor
  !
  V_pert=0
- !
- print *,'started computing V_pert'
- call flush()
  !
  !$DEV_OMP parallel do default(shared), private(ig1,iw)
  do ig1=2,X%ng
