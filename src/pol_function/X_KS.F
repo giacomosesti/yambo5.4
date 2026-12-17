@@ -36,9 +36,9 @@ subroutine X_KS(X,Xw,Xen,WF_G)
  !
  do ib=1,2
   do iv=1,maxval(Xen%nbf)
-    do ig2=1,15
+    do ig2=1,8
      do i_spinor=1,n_sp_pol
-      val=0._SP
+      val=(0._SP,0._SP)
       acc_norm=0._SP
       !DEV_OMP parallel do default(shared) private(ig1) reduction(+:val,acc_norm)
       do ig1=X_rows(1),X_rows(2)
@@ -54,6 +54,7 @@ subroutine X_KS(X,Xw,Xen,WF_G)
     if (ib==1) then
      write(67,*) iv,sqrt(psi2(iv))      
      write(68,*) iv,sqrt(sum(abs(WF_G%c(:,1,iv))**2,dim=1)) 
+     if (iv>ib) write(67,*) iv,ib,abs(sum(conjg(WF_G%c(:,1,ib)*WF_G%c(:,1,iv)),dim=1))
     end if
   end do
  end do

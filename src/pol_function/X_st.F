@@ -172,11 +172,6 @@ subroutine X_st(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  call OPENMP_update(master_thread)
  !
- ! memory estimate and local alloc
- !=================================
- !
- YAMBO_ALLOC_GPU(Xo_res,(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2)))
- !
  ! workspace used in X_irredux_residuals
  ! (rhotw_save and rhotw_save2, the latter just used only with X_term)
  !
