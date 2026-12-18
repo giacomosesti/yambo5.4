@@ -24,6 +24,8 @@ module hamiltonian
  integer           :: H_perturbation
  !
  complex(SP), allocatable :: Hzero(:,:,:,:)
+ complex(SP), allocatable :: Hzero_G(:,:,:)
+ complex(SP), allocatable DEV_ATTR :: DEV_VAR(Hzero_G)(:,:,:)
  !
  ! Non-Local part (sigma_x, sigma_cohsex)
  !

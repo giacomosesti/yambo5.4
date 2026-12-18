@@ -65,7 +65,7 @@ subroutine XPVPSI(X,Xw,Xen,Xo_scatt,WF_G)
  YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(WF_p),WF_p)
 #endif
  !
- do ib=1,X%ib(2)-X%ib(1)+1
+ do ib=X%ib(1),X%ib(2)
   do i_spinor=1,n_sp_pol
    !
    ! first term (from delta function) is summed with a 1/N_v factor
@@ -153,7 +153,7 @@ subroutine Vpert(X,Xw,X_par,il)
  V_pert=(0._SP,0._SP)
  !
  !$DEV_OMP parallel do default(shared), private(ig1,iw)
- do ig1=1,X%ng
+ do ig1=2,X%ng
   do iw=1,Xw%n_freqs
    V_pert(ig1,ig1,iw)=cmplx(1._SP/bare_qpg(1,ig1)**2,kind=SP)
   enddo
