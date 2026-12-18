@@ -17,7 +17,6 @@ subroutine X_KS(X,Xw,Xen,WF_G)
  use D_lattice,     ONLY:DL_vol
  use collision_el,  ONLY:elemental_collision 
  use X_m,           ONLY:X_t,X_cols,X_rows,X_PVPSI,V_pert
- use hamiltonian    ONLY:Hzero_G,DEV_VAR(Hzero_G)
  !
 #include<dev_defs.h>
 #include<y_memory.h>
@@ -33,7 +32,6 @@ subroutine X_KS(X,Xw,Xen,WF_G)
  complex(SP)  :: tmp,val
  real(SP),parameter :: alpha=1.02_SP
  real(SP)     :: psi2(maxval(Xen%nbf)),acc_norm,Ham(:,:)
- type(elemental_collision), target :: Xo_scatt
  !
  !
  ! projector check
@@ -64,29 +62,9 @@ subroutine X_KS(X,Xw,Xen,WF_G)
  !end do
  !stop 'testing'
  !
- ! Build KS hamiltonian in G space
- !
- if ( .not. allocated(Hzero_G)) then
-   YAMBO_ALLOC(Hzero_G,(X%ng,X%ng,n_sp_pol))
- else if  (size(Hzero_G) .ne. (X%ng*X%ng*n_sp_pol)) then 
-   YAMBO_FREE(Hzero_G)
-   YAMBO_ALLOC(Hzero_G,(X%ng,X%ng,n_sp_pol))
- end if        
- !
- do ig2=X_cols(1),X_cols(2)
-  do ig1=X_rows(1),X_rows(2)
-    
-  end do
- end do 
-#ifdef _GPU
- YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(Hzero_G),Hzero_G)
-#endif
- !
- !
  ! Loop to solve St.
  ! We have to solve twice for each frequency, as both \Deltac^(+)+ and \Deltac^(-) are needed to determine the density
  ! (H-E_m\pm w) \Deltac^(\pm) = X_PVPSI(G,G',w,is,ib)
- !
  !
  do ib=X%ib(1),X%ib(2)
   do i_spinor=1,n_sp_pol
@@ -100,12 +78,13 @@ subroutine X_KS(X,Xw,Xen,WF_G)
       ! \Deltac_{G,G',w,is,ib}=X_PVPSI(G,G',w,is,ib)/(|G|^2/2-E_m \pm w +\alpha)
       !
       do ig1=X_rows(1),X_rows(2)
-         X_PVPSI(ig1,ig2,iw,is,ib)=X_PVPSI(ig1,ig2,iw,is,ib)/(bare_qpg(1,ig)**2/2._SP-Xen%E(ib,1,i_spinor)+(2*j-1)*(Xw%er(iw)+cI*Xw%dr(iw))+alpha)
+         c(ig1)=X_PVPSI(ig1,ig2,iw,is,ib)/(bare_qpg(1,ig)**2/2._SP-Xen%E(ib,1,i_spinor)+(2*j-1)*(Xw%er(iw)+cI*Xw%dr(iw))+alpha)
       end do
       !
-      ! Build KS 
-
-
+      ! Calculate convolution of KS 
+      !
+      d(G)= H_times_Cg(c,Xen,Xk,X) 
+      !
     end do
    end do 
   end do
@@ -118,35 +97,145 @@ subroutine X_KS(X,Xw,Xen,WF_G)
  !
 end subroutine
  !
-
-
-subroutine X_K(X,Xw,Xen,WF_G)
- use pars,          ONLY:SP
- use wave_func,     ONLY:WAVEs
- use matrix,        ONLY:PAR_matrix
- use electrons,     ONLY:levels,n_sp_pol
- use frequency,     ONLY:w_samp
- use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,bare_qpg
- use D_lattice,     ONLY:DL_vol
- use collision_el,  ONLY:elemental_collision
- use X_m,           ONLY:X_t,X_cols,X_rows,X_PVPSI,V_pert
- use hamiltonian    ONLY:Hzero_G,DEV_VAR(Hzero_G)
+ ! calculate convolution of KS hamiltonian*vec(G)
+ !
+function H_times_Cg(v,Xen,Xk,X)
+ use pars,           ONLY:SP
+ use fft_m,          ONLY:fft_size,fft_dim,fft_g_table,fftw_plan
+ use electrons,      ONLY:n_sp_pol,n_spinor
+ use frequency,      ONLY:w_samp
+ use R_lattice,      ONLY:qindx_X,bz_samp,G_m_G,bare_qpg
+ use D_lattice,      ONLY:DL_vol,n_atomic_species,n_atoms_species
+ use QP_m,           ONLY:QP_ng_SH
+ use wave_func,      ONLY:wf_ng,wf_igk,wf_ncx
+ use interfaces,     ONLY:el_density_and_current
+ use xc_functionals, ONLY:V_xc,XC_potential_driver
+ use global_XC,      ONLY:WF_xc_functional,WF_kind 
+ use pseudo,         ONLY:pp_kbv_dim_yambo
  !
 #include<dev_defs.h>
 #include<y_memory.h>
  !
+ type(levels) :: Xen
+ type(X_t)    :: X 
+ type(bz_samp):: Xk
+ !
  ! Work Space
  !
- type(levels)         :: Xen
- type(X_t)            :: X
- type(w_samp)         :: Xw
- type(WAVEs)          :: WF_G
+ complex(SP)  :: H_times_Cg(:)
+ integer      :: ig1,ig2,i_spinor
+ real(SP), allocatable    :: v(:),rho(:),vhr(:,:)
+ complex(SP)              :: K_nl(wf_ncx,pp_kbv_dim_yambo,n_sp_pol)
+ real(SP)                 :: s_nl(pp_kbv_dim_yambo,n_sp_pol)  
+ real(SP)                 :: V_nl_c(wf_ncx),v_c(wf_ncx)
  !
- integer      :: ig1,ig2,ig3,iw,il,ib,i_spinor,iv,isc
- complex(SP)  :: tmp,val
- real(SP),parameter :: alpha=1.02_SP
- real(SP)     :: psi2(maxval(Xen%nbf)),acc_norm,Ham(:,:)
- type(elemental_collision), target :: Xo_scatt
+ !  allocate all quantities on the grid 
+ !
+ YAMBO_ALLOC(H_times_Cg,(X%ng))
+ YAMBO_ALLOC(rho,(fft_size))
+ !
+ !
+ ! hartree
+ !
+ YAMBO_ALLOC(vhr,(fft_size,n_sp_pol))
+ call el_density_and_current(Xen,Xk,rho=rho)
+ QP_ng_SH=maxval(G_m_G)
+ call V_Hartree(rho_n,vhr)                     
+ !
+ ! xc
+ !
+ YAMBO_ALLOC(V_xc,(fft_size,n_sp_pol))
+ V_xc=0._SP
+ call XC_potential_driver(Xen,Xk,WF_kind,WF_xc_functional,1)
+ !
+ ! local part of the pseudo
+ !
+ 
 
-
+ !
+ ! non-local part of the pseudo
+ ! dipoles used to build it
+ !
+ YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
+ YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
+ YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
+ YAMBO_ALLOC(kbv,( wf_nc_k,n_spinor,4,pp_dim_atom))
+ do i_sp_pol=1,n_sp_pol
+  npp=0
+  npp_tab=0
+  pp_range(2)=0
+  call devxlib_memset_d(XX,cZERO)
+  !
+  ip=0
+  !
+  do is = 1,n_atomic_species
+    do ia = 1,n_atoms_species(is)
+       !
+       !
+       if (io_KB_abinit_err==0) call DIPOLE_kb_abinit_comp(npp,npp_tab,ia,is,ik,i_sp_pol,Xk,kbv)
+       if (io_KB_pwscf_err ==0) call DIPOLE_kb_pwscf_comp(npp,npp_tab,ia,is,ik,Xk,kbv)
+       if (npp==0) cycle
+       !
+       ! store projectors and signs in a single array
+       K_nl(:,ip+1:ip+npp,n_sp_pol) = kbv(:,1,1,1:npp)  
+       s_nl(ip+1:ip+npp,n_sp_pol) = pp_kbs
+       ! padding      
+       ip = ip + npp
+       !
+    end do   
+  end do 
+ end do
+ !
+ 
+ !
+ ! do the convolution with the local part of KS hamiltonian
+ !
+ ! v in real space
+ YAMBO_ALLOC(aux,(fft_size))
+  aux = (0._DP,0._DP)
+ do ig=1,X%ng
+   aux(fft_g_table(ig,1)) = v(ig)            
+ enddo
+ !
+#if defined _FFTW
+ call dfftw_destroy_plan(fftw_plan); fftw_plan=0
+ call fft_3d(aux,fft_dim,+1,fftw_plan)       
+#else
+ call fft_3d(aux,fft_dim,+1)
+#endif
+ !
+ ! product in real space
+ aux = aux*(vhr(:,1)+V_xc(:,1)+V_loc(:,1))                 
+ !
+ ! transform back in reciprocal space
+ !
+#if defined _FFTW
+ call dfftw_destroy_plan(fftw_plan); fftw_plan=0
+ call fft_3d(aux,fft_dim,-1,fftw_plan)
+#else
+ call fft_3d(aux,fft_dim,-1)
+#endif
+ !
+ ! convolution
+ !
+ do ig=1,X%ng
+   H_times_Cg(ig) = cmplx(aux(fft_g_table(ig,1))/fft_size,kind=SP) 
+ enddo
+ !
+ ! add non local part of the pseudo
+ ! this in general is mapped on the k+G space
+ !
+ v_c = (0._SP,0._SP)
+ do j=1,wf_nc_k(1)
+   ig=wf_igk(j,1)
+   if (ig<=X%ng) f_c(j)=f(ig)
+ enddo
+ !
+ proj = s_nl*matmul(conjg(transpose(K_nl(1:nc,:))), v)
+ V_nl_c=matmul(K_nl(1:nc,:), proj) 
+ !
+ do j=1,wf_nc_k(1)
+   ig=wf_igk(j,1)
+   if (ig<=X%ng) H_times_Cg(ig)=H_times_Cg(ig)+V_nl_c(j)            ! back to g_vec order
+ enddo
 
