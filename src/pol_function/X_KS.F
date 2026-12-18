@@ -85,6 +85,7 @@ subroutine X_KS(X,Xw,Xen,WF_G)
       !
       d(G)= H_times_Cg(c,Xen,Xk,X) 
       !
+      end do
     end do
    end do 
   end do
@@ -99,13 +100,14 @@ end subroutine
  !
  ! calculate convolution of KS hamiltonian*vec(G)
  !
-function H_times_Cg(v,Xen,Xk,X)
+function H_times_Cg(C_g,Xen,Xk,X)
  use pars,           ONLY:SP
  use fft_m,          ONLY:fft_size,fft_dim,fft_g_table,fftw_plan
- use electrons,      ONLY:n_sp_pol,n_spinor
+ use electrons,      ONLY:n_sp_pol,n_spinor,levels
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:qindx_X,bz_samp,G_m_G,bare_qpg
  use D_lattice,      ONLY:DL_vol,n_atomic_species,n_atoms_species
+ use X_m,            ONLY:X_t
  use QP_m,           ONLY:QP_ng_SH
  use wave_func,      ONLY:wf_ng,wf_igk,wf_ncx
  use interfaces,     ONLY:el_density_and_current
@@ -124,10 +126,11 @@ function H_times_Cg(v,Xen,Xk,X)
  !
  complex(SP)  :: H_times_Cg(:)
  integer      :: ig1,ig2,i_spinor
- real(SP), allocatable    :: v(:),rho(:),vhr(:,:)
+ real(SP), allocatable    :: C_g(:),rho(:),vhr(:,:),V_loc(:,:)
+ complex(SP), allocatable :: kbv(:,:,:,:),aux(:)
  complex(SP)              :: K_nl(wf_ncx,pp_kbv_dim_yambo,n_sp_pol)
  real(SP)                 :: s_nl(pp_kbv_dim_yambo,n_sp_pol)  
- real(SP)                 :: V_nl_c(wf_ncx),v_c(wf_ncx)
+ real(SP)                 :: V_nl_c(wf_ncx),C_c(wf_ncx)
  !
  !  allocate all quantities on the grid 
  !
@@ -150,16 +153,13 @@ function H_times_Cg(v,Xen,Xk,X)
  !
  ! local part of the pseudo
  !
- 
+ YAMBO_ALLOC(V_loc,(fft_size,n_sp_pol)) 
 
  !
  ! non-local part of the pseudo
  ! dipoles used to build it
  !
  YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
- YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
- YAMBO_ALLOC(kbv,(wf_ncx,n_spinor,4,pp_dim_atom))
- YAMBO_ALLOC(kbv,( wf_nc_k,n_spinor,4,pp_dim_atom))
  do i_sp_pol=1,n_sp_pol
   npp=0
   npp_tab=0
@@ -192,9 +192,9 @@ function H_times_Cg(v,Xen,Xk,X)
  !
  ! v in real space
  YAMBO_ALLOC(aux,(fft_size))
-  aux = (0._DP,0._DP)
+  aux = (0._SP,0._SP)
  do ig=1,X%ng
-   aux(fft_g_table(ig,1)) = v(ig)            
+   aux(fft_g_table(ig,1)) = C_g(ig)            
  enddo
  !
 #if defined _FFTW
@@ -228,14 +228,15 @@ function H_times_Cg(v,Xen,Xk,X)
  v_c = (0._SP,0._SP)
  do j=1,wf_nc_k(1)
    ig=wf_igk(j,1)
-   if (ig<=X%ng) f_c(j)=f(ig)
+   if (ig<=X%ng) C_c(j)=C_g(ig)
  enddo
  !
- proj = s_nl*matmul(conjg(transpose(K_nl(1:nc,:))), v)
+ proj = s_nl*matmul(conjg(transpose(K_nl(1:nc,:))),C_c)
  V_nl_c=matmul(K_nl(1:nc,:), proj) 
  !
  do j=1,wf_nc_k(1)
    ig=wf_igk(j,1)
    if (ig<=X%ng) H_times_Cg(ig)=H_times_Cg(ig)+V_nl_c(j)            ! back to g_vec order
  enddo
-
+ !
+ end function
