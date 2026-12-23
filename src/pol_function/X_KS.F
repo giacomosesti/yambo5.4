@@ -109,7 +109,97 @@ function H_times_Cg(C_g,Xen,Xk,X)
  use D_lattice,      ONLY:DL_vol,n_atomic_species,n_atoms_species
  use X_m,            ONLY:X_t
  use QP_m,           ONLY:QP_ng_SH
- use wave_func,      ONLY:wf_ng,wf_igk,wf_ncx
+ use wave_func,      ONLY:wf_ng,wf_igk,wf_ncx,wf_nc_k
+ use global_XC,      ONLY:WF_kind 
+ !
+#include<dev_defs.h>
+#include<y_memory.h>
+ !
+ type(levels) :: Xen
+ type(X_t)    :: X 
+ type(bz_samp):: Xk
+ !
+ ! Work Space
+ !
+ complex(SP)  :: H_times_Cg(:)
+ integer      :: ig1,ig2,i_spinor,i_sp_pol,is,ia,ip,npp
+ real(SP), allocatable    :: C_g(:),rho(:),vhr(:,:),V_loc(:,:)
+ complex(SP), allocatable :: kbv(:,:,:,:),aux(:)
+ complex(SP)              :: K_nl(wf_ncx,pp_kbv_dim_yambo,n_sp_pol)
+ real(SP)                 :: s_nl(pp_kbv_dim_yambo,n_sp_pol)  
+ real(SP)                 :: V_nl_c(wf_ncx),C_c(wf_ncx)
+ !
+ !  allocate all quantities on the fft grid 
+ !
+ YAMBO_ALLOC(H_times_Cg,(X%ng))
+ YAMBO_ALLOC(rho,(fft_size))
+ !
+ ! do the convolution with the local part of KS hamiltonian
+ !
+ ! v in real space
+ YAMBO_ALLOC(aux,(fft_size))
+  aux = (0._SP,0._SP)
+ do ig1=1,X%ng
+   aux(fft_g_table(ig1,1)) = C_g(ig1)            
+ enddo
+ !
+#if defined _FFTW
+ call dfftw_destroy_plan(fftw_plan); fftw_plan=0
+ call fft_3d(aux,fft_dim,+1,fftw_plan)       
+#else
+ call fft_3d(aux,fft_dim,+1)
+#endif
+ !
+ ! product in real space
+ aux = aux*(vhr(:,1)+V_xc(:,1)+V_loc(:,1))                 
+ !
+ ! transform back in reciprocal space
+ !
+#if defined _FFTW
+ call dfftw_destroy_plan(fftw_plan); fftw_plan=0
+ call fft_3d(aux,fft_dim,-1,fftw_plan)
+#else
+ call fft_3d(aux,fft_dim,-1)
+#endif
+ !
+ ! convolution
+ !
+ do ig1=1,X%ng
+   H_times_Cg(ig1) = cmplx(aux(fft_g_table(ig1,1))/fft_size,kind=SP) 
+ enddo
+ !
+ ! add non local part of the pseudo
+ ! this in general is mapped on the k+G space
+ !
+ v_c = (0._SP,0._SP)
+ do j=1,wf_nc_k(1)
+   ig1=wf_igk(j,1)
+   if (ig1<=X%ng) C_c(j)=C_g(ig1)
+ enddo
+ !
+ proj = s_nl*matmul(conjg(transpose(K_nl(1:nc,:))),C_c)
+ V_nl_c=matmul(K_nl(1:nc,:), proj) 
+ !
+ do j=1,wf_nc_k(1)
+   ig1=wf_igk(j,1)
+   if (ig1<=X%ng) H_times_Cg(ig1)=H_times_Cg(ig)+V_nl_c(j)            ! back to g_vec order
+ enddo
+ !
+ end function
+
+ !
+ ! set up KS Hamiltonian in fft space
+ !
+subroutine KS_ham(Xen,Xk,X)
+ use pars,           ONLY:SP
+ use fft_m,          ONLY:fft_size,fft_dim,fft_g_table,fftw_plan
+ use electrons,      ONLY:n_sp_pol,n_spinor,levels
+ use frequency,      ONLY:w_samp
+ use R_lattice,      ONLY:qindx_X,bz_samp,G_m_G,bare_qpg
+ use D_lattice,      ONLY:DL_vol,n_atomic_species,n_atoms_species
+ use X_m,            ONLY:X_t
+ use QP_m,           ONLY:QP_ng_SH
+ use wave_func,      ONLY:wf_ng,wf_igk,wf_ncx,wf_nc_k
  use interfaces,     ONLY:el_density_and_current
  use xc_functionals, ONLY:V_xc,XC_potential_driver
  use global_XC,      ONLY:WF_xc_functional,WF_kind 
@@ -124,18 +214,12 @@ function H_times_Cg(C_g,Xen,Xk,X)
  !
  ! Work Space
  !
- complex(SP)  :: H_times_Cg(:)
- integer      :: ig1,ig2,i_spinor
+ integer      :: ig1,ig2,i_spinor,i_sp_pol,is,ia,ip,npp
  real(SP), allocatable    :: C_g(:),rho(:),vhr(:,:),V_loc(:,:)
  complex(SP), allocatable :: kbv(:,:,:,:),aux(:)
  complex(SP)              :: K_nl(wf_ncx,pp_kbv_dim_yambo,n_sp_pol)
  real(SP)                 :: s_nl(pp_kbv_dim_yambo,n_sp_pol)  
  real(SP)                 :: V_nl_c(wf_ncx),C_c(wf_ncx)
- !
- !  allocate all quantities on the grid 
- !
- YAMBO_ALLOC(H_times_Cg,(X%ng))
- YAMBO_ALLOC(rho,(fft_size))
  !
  !
  ! hartree
@@ -186,57 +270,3 @@ function H_times_Cg(C_g,Xen,Xk,X)
   end do 
  end do
  !
- 
- !
- ! do the convolution with the local part of KS hamiltonian
- !
- ! v in real space
- YAMBO_ALLOC(aux,(fft_size))
-  aux = (0._SP,0._SP)
- do ig=1,X%ng
-   aux(fft_g_table(ig,1)) = C_g(ig)            
- enddo
- !
-#if defined _FFTW
- call dfftw_destroy_plan(fftw_plan); fftw_plan=0
- call fft_3d(aux,fft_dim,+1,fftw_plan)       
-#else
- call fft_3d(aux,fft_dim,+1)
-#endif
- !
- ! product in real space
- aux = aux*(vhr(:,1)+V_xc(:,1)+V_loc(:,1))                 
- !
- ! transform back in reciprocal space
- !
-#if defined _FFTW
- call dfftw_destroy_plan(fftw_plan); fftw_plan=0
- call fft_3d(aux,fft_dim,-1,fftw_plan)
-#else
- call fft_3d(aux,fft_dim,-1)
-#endif
- !
- ! convolution
- !
- do ig=1,X%ng
-   H_times_Cg(ig) = cmplx(aux(fft_g_table(ig,1))/fft_size,kind=SP) 
- enddo
- !
- ! add non local part of the pseudo
- ! this in general is mapped on the k+G space
- !
- v_c = (0._SP,0._SP)
- do j=1,wf_nc_k(1)
-   ig=wf_igk(j,1)
-   if (ig<=X%ng) C_c(j)=C_g(ig)
- enddo
- !
- proj = s_nl*matmul(conjg(transpose(K_nl(1:nc,:))),C_c)
- V_nl_c=matmul(K_nl(1:nc,:), proj) 
- !
- do j=1,wf_nc_k(1)
-   ig=wf_igk(j,1)
-   if (ig<=X%ng) H_times_Cg(ig)=H_times_Cg(ig)+V_nl_c(j)            ! back to g_vec order
- enddo
- !
- end function
